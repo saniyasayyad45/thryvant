@@ -1,0 +1,277 @@
+# THRYVANT — AI-Powered E-commerce Analytics & Insights Assistant
+
+**Understand your data. Move business forward.**
+
+THRYVANT is an AI-powered business intelligence application that helps users explore e-commerce performance through interactive dashboards and natural-language business questions.
+
+Built using Python, PostgreSQL, SQL and Streamlit, the application combines traditional analytics with a natural-language-to-SQL workflow to make business insights easier to access.
+
+## Project Overview
+
+E-commerce businesses generate data across orders, customers, products, payments and deliveries. Turning this data into reliable business insights requires data preparation, analytical modelling and the ability to ask the right questions.
+
+THRYVANT brings these capabilities together in one application.
+
+Users can:
+- Monitor revenue and business performance.
+- Analyse customer purchasing behaviour.
+- Explore product category performance.
+- Evaluate delivery operations.
+- Ask business questions in natural language and inspect the SQL behind the answers.
+
+## Key Features
+
+### 1. Business Intelligence Dashboard
+- Delivered item revenue and average order value.
+- Customer and repeat-purchase metrics.
+- Revenue trends and month-over-month analysis.
+- Delivery performance indicators.
+
+### 2. Revenue Analytics
+- Monthly revenue trends.
+- Delivered order analysis.
+- Revenue performance over time.
+
+### 3. Customer Analytics
+- Unique customer analysis.
+- One-time versus repeat customers.
+- Repeat customer rate.
+
+### 4. Category Analytics
+- Revenue by product category.
+- Items sold by category.
+- Top-performing categories.
+
+### 5. Delivery Analytics
+- On-time versus late deliveries.
+- Average delivery duration.
+- Monthly delivery performance.
+- Identification of weaker delivery periods.
+
+### 6. Ask THRYVANT — Natural Language to SQL
+
+Users can ask questions such as:
+
+- Which are the top five product categories by revenue?
+- What is our repeat customer rate?
+- What is our overall on-time delivery rate?
+- Which category sold the most items?
+- What was the revenue in January 2018?
+
+The AI query workflow:
+
+1. Normalises the user's question.
+2. Checks verified SQL templates.
+3. Uses Ollama as a local LLM fallback when enabled.
+4. Validates generated SQL against an approved database schema.
+5. Executes validated queries against PostgreSQL.
+6. Displays query results and suitable visualisations.
+
+The public template-only configuration disables the local Ollama fallback. Unsupported questions are returned as unsupported rather than sent to an unavailable local model.
+
+## Technology Stack
+
+| Area | Technologies |
+|---|---|
+| Programming | Python |
+| Database | PostgreSQL |
+| Query Language | SQL |
+| Dashboard | Streamlit |
+| Visualisation | Plotly |
+| Data Processing | Pandas, NumPy |
+| AI Integration | Ollama, Qwen 2.5 |
+| SQL Validation | SQLGlot |
+| Database Connectivity | SQLAlchemy, psycopg2 |
+| Testing | Pytest |
+| Version Control | Git, GitHub |
+
+## Dataset
+
+**Olist Brazilian E-Commerce Public Dataset**
+
+Source: [Kaggle — Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+
+The project uses historical Brazilian e-commerce data covering 2016–2018.
+
+Dataset characteristics:
+- 9 CSV files.
+- Approximately 1.65 million records across the source files.
+- Customer, order, product, seller, payment, review and delivery information.
+
+The geolocation file is not required for the current analytics views.
+
+**Important:** The dataset represents historical Brazilian e-commerce activity. Results should not be interpreted as current market performance or Indian e-commerce benchmarks.
+
+## Selected Business Findings
+
+| Metric | Result |
+|---|---:|
+| Delivered item revenue | R$13,221,498.11 |
+| Delivered orders | 96,478 |
+| Average order value | R$137.04 |
+| Unique customers with delivered orders | 93,358 |
+| Repeat customer rate | 3.00% |
+| Eligible delivery orders | 96,446 |
+| On-time delivery rate | 91.89% |
+
+Additional findings:
+- The top 10 product categories account for 62.43% of delivered item revenue.
+- The top three categories account for 25.89%.
+- March 2018 had an on-time delivery rate of 78.64% across 7,003 eligible orders.
+
+### Business Metric Definitions
+
+- **Delivered item revenue:** Sum of item prices for delivered orders, excluding freight.
+- **Average order value:** Delivered item revenue divided by delivered orders.
+- **Repeat customer rate:** Percentage of unique customers with more than one delivered order during the observed period.
+- **On-time delivery rate:** Percentage of eligible delivered orders received on or before their estimated delivery date.
+
+Delivery metrics exclude orders with missing or invalid timestamps and chronology inconsistencies where applicable.
+
+## Project Architecture
+
+```text
+THRYVANT/
+│
+├── app/
+│   ├── main.py
+│   └── pages/
+│       ├── 1_Revenue_Analytics.py
+│       ├── 2_Customer_Analytics.py
+│       ├── 3_Category_Analytics.py
+│       ├── 4_Delivery_Analytics.py
+│       └── 5_Ask_THRYVANT.py
+│
+├── src/
+│   ├── ai/
+│   │   ├── assistant.py
+│   │   ├── sql_generator.py
+│   │   ├── sql_validator.py
+│   │   ├── sql_executor.py
+│   │   ├── query_templates.py
+│   │   └── prompts.py
+│   │
+│   ├── analytics/
+│   ├── database/
+│   └── data/
+│
+├── sql/
+│   ├── 01_create_raw_tables.sql
+│   ├── 02_data_quality_checks.sql
+│   ├── 03_delivery_quality_checks.sql
+│   ├── 04_business_kpis.sql
+│   ├── 05_customer_analytics.sql
+│   ├── 06_category_analytics.sql
+│   ├── 07_delivery_analytics.sql
+│   ├── 08_create_analytics_views.sql
+│   └── 09_customer_revenue.sql
+│
+├── tests/
+│   └── test_sql_generator.py
+│
+├── docs/
+├── data/
+├── requirements.txt
+├── .env.example
+└── README.md
+```
+
+## Setup and Installation
+
+### Prerequisites
+
+- Python 3.13
+- PostgreSQL
+- Git
+- Ollama (optional, for local LLM fallback)
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/saniyasayyad45/thryvant.git
+cd thryvant
+```
+
+### 2. Create a virtual environment
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure environment variables
+
+Create a `.env` file using `.env.example` as a reference.
+
+Configure your PostgreSQL connection:
+
+```dotenv
+DATABASE_URL=postgresql+psycopg2://USER:PASSWORD@HOST:PORT/DATABASE
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=qwen2.5:1.5b
+THRYVANT_TEMPLATE_ONLY=false
+```
+
+Never commit your actual `.env` file or database credentials.
+
+### 5. Prepare the database
+
+Download the Olist dataset from Kaggle and place the required CSV files in:
+
+```text
+data/raw/archive/
+```
+
+Create the raw database tables and run the SQL scripts in the `sql/` directory to prepare the analytics views.
+
+### 6. Run the application
+
+```bash
+streamlit run app/main.py
+```
+
+## Testing
+
+Run the automated tests:
+
+```bash
+THRYVANT_TEMPLATE_ONLY=true python -m pytest -v
+```
+
+The initial test suite covers:
+- Empty question validation.
+- Verified SQL template selection.
+- Blocking Ollama fallback in template-only mode.
+
+## Current Limitations
+
+- The dataset covers historical Brazilian e-commerce transactions from 2016–2018.
+- Natural-language question coverage depends on the available verified SQL templates.
+- Local Ollama fallback requires an accessible Ollama service.
+- The public template-only mode does not support arbitrary natural-language questions.
+- The dataset does not contain the cost and marketing-spend information required for profitability analysis.
+
+## Future Improvements
+
+- Expand verified natural-language query coverage.
+- Add automated tests for SQL validation and execution.
+- Improve AI evaluation and query accuracy monitoring.
+- Deploy the application with a hosted PostgreSQL database.
+- Introduce additional business metrics and analytical capabilities.
+
+## Data Attribution
+
+This project uses the Olist Brazilian E-Commerce Public Dataset from Kaggle.
+
+Please refer to the dataset's stated **CC BY-NC-SA 4.0** licence and its attribution, non-commercial and share-alike requirements.
+
+---
+
+**THRYVANT**  
+*Understand your data. Move business forward.*
