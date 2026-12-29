@@ -1,18 +1,21 @@
 # THRYVANT — AI-Powered E-commerce Analytics & Insights Assistant
 
+[🚀 **Live Demo**](https://thryvant.streamlit.app)
+
 **Understand your data. Move business forward.**
 
-THRYVANT is an AI-powered business intelligence application that helps users explore e-commerce performance through interactive dashboards and natural-language business questions.
+THRYVANT is an e-commerce analytics and AI-assisted business intelligence platform that transforms transactional data into actionable business insights.
 
-Built using Python, PostgreSQL, SQL and Streamlit, the application combines traditional analytics with a natural-language-to-SQL workflow to make business insights easier to access.
+Built with Python, PostgreSQL and Streamlit, it combines interactive analytics dashboards with a controlled natural-language-to-SQL workflow, allowing users to explore business performance and inspect the SQL behind their results.
 
 ## Project Overview
 
-E-commerce businesses generate data across orders, customers, products, payments and deliveries. Turning this data into reliable business insights requires data preparation, analytical modelling and the ability to ask the right questions.
+E-commerce businesses generate data across orders, customers, products, payments and deliveries. Turning this data into reliable business insights requires data preparation, analytical modelling and well-defined business metrics.
 
 THRYVANT brings these capabilities together in one application.
 
 Users can:
+
 - Monitor revenue and business performance.
 - Analyse customer purchasing behaviour.
 - Explore product category performance.
@@ -22,35 +25,60 @@ Users can:
 ## Key Features
 
 ### 1. Business Intelligence Dashboard
+
 - Delivered item revenue and average order value.
 - Customer and repeat-purchase metrics.
 - Revenue trends and month-over-month analysis.
 - Delivery performance indicators.
 
 ### 2. Revenue Analytics
+
 - Monthly revenue trends.
 - Delivered order analysis.
 - Revenue performance over time.
 
 ### 3. Customer Analytics
+
 - Unique customer analysis.
 - One-time versus repeat customers.
 - Repeat customer rate.
 
 ### 4. Category Analytics
+
 - Revenue by product category.
 - Items sold by category.
 - Top-performing categories.
 
 ### 5. Delivery Analytics
+
 - On-time versus late deliveries.
 - Average delivery duration.
 - Monthly delivery performance.
 - Identification of weaker delivery periods.
 
+## Application Preview
+
+### Business Overview
+![THRYVANT Business Overview](docs/screenshots/business-overview.png)
+
+### Revenue Analytics
+![THRYVANT Revenue Analytics](docs/screenshots/revenue-analytics.png)
+
+### Customer Analytics
+![THRYVANT Customer Analytics](docs/screenshots/customer-analytics.png)
+
+### Category Analytics
+![THRYVANT Category Analytics](docs/screenshots/category-analytics.png)
+
+### Delivery Analytics
+![THRYVANT Delivery Analytics](docs/screenshots/delivery-analytics.png)
+
+### Ask THRYVANT
+![THRYVANT AI Assistant](docs/screenshots/ask-thryvant.png)
+
 ### 6. Ask THRYVANT — Natural Language to SQL
 
-Users can ask questions such as:
+Users can ask business questions such as:
 
 - Which are the top five product categories by revenue?
 - What is our repeat customer rate?
@@ -58,23 +86,23 @@ Users can ask questions such as:
 - Which category sold the most items?
 - What was the revenue in January 2018?
 
-The AI query workflow:
+The query workflow:
 
 1. Normalises the user's question.
-2. Checks verified SQL templates.
+2. Checks for a matching verified SQL template.
 3. Uses Ollama as a local LLM fallback when enabled.
-4. Validates generated SQL against an approved database schema.
+4. Applies business-rule validation and SQL validation.
 5. Executes validated queries against PostgreSQL.
-6. Displays query results and suitable visualisations.
+6. Displays query results and the generated SQL.
 
-The public template-only configuration disables the local Ollama fallback. Unsupported questions are returned as unsupported rather than sent to an unavailable local model.
+The public deployment runs in template-only mode. Unsupported questions are returned as unsupported rather than sent to an unavailable local model.
 
 ## Technology Stack
 
 | Area | Technologies |
 |---|---|
 | Programming | Python |
-| Database | PostgreSQL |
+| Database | PostgreSQL, Neon |
 | Query Language | SQL |
 | Dashboard | Streamlit |
 | Visualisation | Plotly |
@@ -85,6 +113,40 @@ The public template-only configuration disables the local Ollama fallback. Unsup
 | Testing | Pytest |
 | Version Control | Git, GitHub |
 
+## Deployment & AI Execution Modes
+
+THRYVANT supports two execution modes:
+
+| Mode | Configuration | Behaviour |
+|---|---|---|
+| Local Development | Ollama + Qwen 2.5 | Uses verified SQL templates with a local LLM fallback for query generation. |
+| Public Deployment | Streamlit Community Cloud + Neon PostgreSQL | Uses verified SQL templates to process supported natural-language questions. |
+
+### Public Demo Architecture
+
+- **Frontend:** Streamlit Community Cloud
+- **Database:** Neon PostgreSQL
+- **Query Handling:** Verified SQL templates
+- **SQL Validation:** SQLGlot and application-level business rules
+
+The public deployment runs in template-only mode because the local Ollama service is not hosted with the application.
+
+This allows the public demo to execute supported, verified queries without depending on a locally hosted language model.
+
+## How Ask THRYVANT Works
+
+The natural-language query workflow follows these steps:
+
+1. **User Input:** The user submits a business question.
+2. **Question Processing:** The application normalises the question and identifies relevant business metrics and date filters.
+3. **Query Selection:** The system matches the question against verified SQL templates. Local mode can use Ollama as a fallback.
+4. **Business Validation:** Application-level rules check whether the SQL follows the intended business metric definitions.
+5. **SQL Validation:** SQLGlot checks the query structure, approved views and allowed columns.
+6. **Query Execution:** Validated SQL is executed against PostgreSQL using SQLAlchemy.
+7. **Results:** The application displays the resulting data and generated SQL.
+
+This workflow combines natural-language interaction with controlled, schema-aware SQL execution.
+
 ## Dataset
 
 **Olist Brazilian E-Commerce Public Dataset**
@@ -93,14 +155,15 @@ Source: [Kaggle — Brazilian E-Commerce Public Dataset by Olist](https://www.ka
 
 The project uses historical Brazilian e-commerce data covering 2016–2018.
 
-Dataset characteristics:
+### Dataset Characteristics
+
 - 9 CSV files.
 - Approximately 1.65 million records across the source files.
 - Customer, order, product, seller, payment, review and delivery information.
 
 The geolocation file is not required for the current analytics views.
 
-**Important:** The dataset represents historical Brazilian e-commerce activity. Results should not be interpreted as current market performance or Indian e-commerce benchmarks.
+**Important:** This dataset represents historical Brazilian e-commerce activity. Results should not be interpreted as current market performance or Indian e-commerce benchmarks.
 
 ## Selected Business Findings
 
@@ -114,7 +177,8 @@ The geolocation file is not required for the current analytics views.
 | Eligible delivery orders | 96,446 |
 | On-time delivery rate | 91.89% |
 
-Additional findings:
+### Additional Findings
+
 - The top 10 product categories account for 62.43% of delivered item revenue.
 - The top three categories account for 25.89%.
 - March 2018 had an on-time delivery rate of 78.64% across 7,003 eligible orders.
@@ -185,31 +249,31 @@ THRYVANT/
 - Git
 - Ollama (optional, for local LLM fallback)
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/saniyasayyad45/thryvant.git
 cd thryvant
 ```
 
-### 2. Create a virtual environment
+### 2. Create a Virtual Environment
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install dependencies
+### 3. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
+### 4. Configure Environment Variables
 
 Create a `.env` file using `.env.example` as a reference.
 
-Configure your PostgreSQL connection:
+Configure your PostgreSQL connection and local model settings:
 
 ```dotenv
 DATABASE_URL=postgresql+psycopg2://USER:PASSWORD@HOST:PORT/DATABASE
@@ -220,7 +284,7 @@ THRYVANT_TEMPLATE_ONLY=false
 
 Never commit your actual `.env` file or database credentials.
 
-### 5. Prepare the database
+### 5. Prepare the Database
 
 Download the Olist dataset from Kaggle and place the required CSV files in:
 
@@ -230,7 +294,7 @@ data/raw/archive/
 
 Create the raw database tables and run the SQL scripts in the `sql/` directory to prepare the analytics views.
 
-### 6. Run the application
+### 6. Run the Application
 
 ```bash
 streamlit run app/main.py
@@ -244,7 +308,10 @@ Run the automated tests:
 THRYVANT_TEMPLATE_ONLY=true python -m pytest -v
 ```
 
-The initial test suite covers:
+### Current Automated Test Coverage
+
+The initial automated test suite covers:
+
 - Empty question validation.
 - Verified SQL template selection.
 - Blocking Ollama fallback in template-only mode.
@@ -261,9 +328,8 @@ The initial test suite covers:
 
 - Expand verified natural-language query coverage.
 - Add automated tests for SQL validation and execution.
-- Improve AI evaluation and query accuracy monitoring.
-- Deploy the application with a hosted PostgreSQL database.
-- Introduce additional business metrics and analytical capabilities.
+- Introduce evaluation metrics for natural-language query accuracy.
+- Explore hosted LLM inference for broader natural-language question support.
 
 ## Data Attribution
 
