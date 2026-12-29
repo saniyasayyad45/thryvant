@@ -157,43 +157,88 @@ ask_button = st.button(
 )
 
 
+
 # --------------------------------------------------
 # PROCESS QUESTION
 # --------------------------------------------------
 
+if ask_button:
 
-if not result["success"]:
+    if not user_question.strip():
+        st.warning("Please enter a business question.")
 
-    message = result.get("message", "")
-
-    if (
-        message == (
-            "I cannot answer this question using the "
-            "currently approved analytics views."
-        )
-        or message == "CANNOT_ANSWER"
-    ):
-        st.info(
-            """
-            **THRYVANT could not generate a reliable response.**
-
-            The requested analysis may fall outside the available
-            dataset, approved business metrics, or supported
-            analytical capabilities.
-
-            Please refine your question or explore the metrics
-            available in the analytics dashboards.
-            """
-        )
     else:
-        st.error(message)
+        with st.spinner("THRYVANT is analysing your question..."):
 
-    if result.get("sql"):
-        with st.expander("Inspect generated SQL"):
-            st.code(
-                result["sql"],
-                language="sql",
+            result = ask_thryvant(user_question)
+
+        # Display successful query results.
+        if result.get("success"):
+
+            st.success(
+                result.get(
+                    "message",
+                    "Query executed successfully."
+                )
             )
+
+            data = result.get("data")
+
+            if isinstance(data, pd.DataFrame):
+
+                if not data.empty:
+                    st.subheader("Analysis Results")
+
+                    st.dataframe(
+                        data,
+                        use_container_width=True,
+                        hide_index=True,
+                    )
+                else:
+                    st.info("The query returned no results.")
+
+            # Allow users to inspect the generated SQL.
+            if result.get("sql"):
+                with st.expander("Inspect generated SQL"):
+                    st.code(
+                        result["sql"],
+                        language="sql",
+                    )
+
+        # Handle unsupported questions and failures.
+        else:
+
+            message = result.get("message", "")
+
+            if (
+                message == (
+                    "I cannot answer this question using the "
+                    "currently approved analytics views."
+                )
+                or message == "CANNOT_ANSWER"
+            ):
+                st.info(
+                    """
+                    **THRYVANT could not generate a reliable response.**
+
+                    The requested analysis may fall outside the
+                    available dataset, approved business metrics,
+                    or supported analytical capabilities.
+
+                    Please refine your question or explore the
+                    metrics available in the analytics dashboards.
+                    """
+                )
+
+            else:
+                st.error(message)
+
+            if result.get("sql"):
+                with st.expander("Inspect generated SQL"):
+                    st.code(
+                        result["sql"],
+                        language="sql",
+                    )
 
 
 # --------------------------------------------------
