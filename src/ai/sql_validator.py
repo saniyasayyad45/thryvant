@@ -2,7 +2,7 @@
 """
 SQL validation and safety checks for THRYVANT.
 
-Only SELECT queries against approved analytics views
+Only read-only SELECT queries against approved analytics views
 are permitted.
 """
 
@@ -34,8 +34,10 @@ def validate_sql(sql_query: str) -> tuple[bool, str]:
     3. Only SELECT queries are permitted.
     4. Only approved analytics views can be accessed.
     5. Only approved columns can be referenced.
-    6. Wildcards and unsafe clauses are rejected.
-    7. Named parameters remain compatible with SQLAlchemy.
+    6. SELECT * and unsafe clauses are rejected.
+    7. Calculated SELECT aliases are supported.
+    8. COUNT(*) is permitted.
+    9. Named parameters remain compatible with SQLAlchemy.
 
     Returns:
         tuple: (validation_status, validated_sql_or_error_message)
@@ -73,12 +75,17 @@ def validate_sql(sql_query: str) -> tuple[bool, str]:
     if query.args.get("locks"):
         return False, "Row-locking clauses are not permitted."
 
-    # 7. Reject wildcard expressions.
-    if any(
-        isinstance(node, exp.Star)
-        for node in query.walk()
-    ):
-        return False, "SELECT * is not permitted. Specify columns."
+    # 7. Reject SELECT * while allowing COUNT(*).
+    for star in query.find_all(exp.Star):
+
+        parent = star.parent
+
+        if isinstance(parent, exp.Count):
+            continue
+
+        return False, (
+            "SELECT * is not permitted. Specify columns."
+        )
 
     # 8. Identify referenced tables and views.
     tables = list(query.find_all(exp.Table))
@@ -113,7 +120,14 @@ def validate_sql(sql_query: str) -> tuple[bool, str]:
 
         alias_to_view[table.alias_or_name.lower()] = view_name
 
-    # 10. Validate every referenced column.
+    # 10. Identify calculated aliases in the SELECT clause.
+    select_aliases = {
+        projection.alias.lower()
+        for projection in query.expressions
+        if isinstance(projection, exp.Alias)
+    }
+
+    # 11. Validate every referenced column.
     for column in query.find_all(exp.Column):
 
         column_name = column.name.lower()
@@ -123,6 +137,10 @@ def validate_sql(sql_query: str) -> tuple[bool, str]:
             return False, (
                 "Wildcard columns are not permitted."
             )
+
+        # Allow calculated SELECT aliases when unqualified.
+        if not column.table and column_name in select_aliases:
+            continue
 
         # Validate columns with table aliases.
         if column.table:
@@ -142,7 +160,7 @@ def validate_sql(sql_query: str) -> tuple[bool, str]:
                     f"for view '{view_name}'."
                 )
 
-        # Validate unqualified columns.
+        # Validate unqualified physical columns.
         else:
 
             available_in_all = all(
@@ -155,7 +173,7 @@ def validate_sql(sql_query: str) -> tuple[bool, str]:
                     f"Unknown or ambiguous column: {column_name}"
                 )
 
-    # 11. Convert SQLGlot output into SQLAlchemy-compatible SQL.
+    # 12. Convert SQLGlot output into SQLAlchemy-compatible SQL.
     cleaned_sql = query.sql(dialect="postgres")
 
     cleaned_sql = re.sub(
@@ -214,5 +232,17 @@ if __name__ == "__main__":
     valid, result = validate_sql(unsafe_query)
 
     print("\nTest 3: Unapproved table")
+    print("Valid:", valid)
+    print("Result:", result)
+
+    # Test 4: COUNT(*) should be permitted.
+    count_query = """
+        SELECT COUNT(*) AS customer_count
+        FROM vw_customer_revenue
+    """
+
+    valid, result = validate_sql(count_query)
+
+    print("\nTest 4: COUNT(*)")
     print("Valid:", valid)
     print("Result:", result)

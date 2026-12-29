@@ -161,104 +161,39 @@ ask_button = st.button(
 # PROCESS QUESTION
 # --------------------------------------------------
 
-if ask_button:
 
-    if not user_question.strip():
-        st.warning("Please enter a business question.")
+if not result["success"]:
 
+    message = result.get("message", "")
+
+    if (
+        message == (
+            "I cannot answer this question using the "
+            "currently approved analytics views."
+        )
+        or message == "CANNOT_ANSWER"
+    ):
+        st.info(
+            """
+            **THRYVANT could not generate a reliable response.**
+
+            The requested analysis may fall outside the available
+            dataset, approved business metrics, or supported
+            analytical capabilities.
+
+            Please refine your question or explore the metrics
+            available in the analytics dashboards.
+            """
+        )
     else:
-        with st.spinner(
-            "THRYVANT is analysing your question..."
-        ):
-            try:
-                result = ask_thryvant(user_question)
+        st.error(message)
 
-                if not result["success"]:
-                    st.error(result["message"])
-
-                    if result.get("sql"):
-                        with st.expander("Inspect generated SQL"):
-                            st.code(
-                                result["sql"],
-                                language="sql",
-                            )
-
-                else:
-                    result_df = result["data"]
-
-                    st.success(
-                        "Your question was answered successfully."
-                    )
-
-                    # Show generated SQL.
-                    with st.expander("View generated SQL"):
-                        st.code(
-                            result["sql"],
-                            language="sql",
-                        )
-
-                    # Show query results.
-                    st.subheader("Query Results")
-
-                    st.dataframe(
-                        result_df,
-                        use_container_width=True,
-                        hide_index=True,
-                    )
-
-                    # Show row count.
-                    st.caption(
-                        f"{len(result_df):,} rows returned."
-                    )
-
-                    # Generate a simple chart for suitable results.
-                    numeric_columns = result_df.select_dtypes(
-                        include="number"
-                    ).columns.tolist()
-
-                    text_columns = result_df.select_dtypes(
-                        exclude="number"
-                    ).columns.tolist()
-
-                    if numeric_columns and text_columns:
-                        st.subheader("Visualisation")
-
-                        chart_column = st.selectbox(
-                            "Choose a metric",
-                            options=numeric_columns,
-                        )
-
-                        label_column = text_columns[0]
-
-                        chart_df = result_df.copy()
-
-                        fig = px.bar(
-                            chart_df,
-                            x=label_column,
-                            y=chart_column,
-                            title=f"{chart_column} by {label_column}",
-                            color=chart_column,
-                            color_continuous_scale="Purples",
-                        )
-
-                        fig.update_layout(
-                            template="plotly_dark",
-                            paper_bgcolor="#0B1220",
-                            plot_bgcolor="#111A2B",
-                            height=450,
-                            showlegend=False,
-                        )
-
-                        st.plotly_chart(
-                            fig,
-                            use_container_width=True,
-                        )
-
-            except Exception as error:
-                st.error(
-                    "Something went wrong while processing your question."
-                )
-                st.exception(error)
+    if result.get("sql"):
+        with st.expander("Inspect generated SQL"):
+            st.code(
+                result["sql"],
+                language="sql",
+            )
 
 
 # --------------------------------------------------

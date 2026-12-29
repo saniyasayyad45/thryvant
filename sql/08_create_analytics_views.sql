@@ -37,7 +37,7 @@ WITH customer_orders AS (
 customer_summary AS (
     SELECT
         customer_unique_id,
-        COUNT(DISTINCT delivered_orders) AS order_count,
+        SUM(delivered_orders) AS order_count,
         SUM(item_revenue) AS item_revenue
     FROM customer_orders
     GROUP BY customer_unique_id

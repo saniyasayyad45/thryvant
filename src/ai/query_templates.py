@@ -13,7 +13,33 @@ import re
 
 
 QUERY_TEMPLATES = [
-
+    # Customer comparison: repeat vs one-time customers
+    {
+        "patterns": [
+            r"compare.*average.*orders.*repeat.*one.time customers",
+            r"average.*delivered orders.*repeat customers.*one.time customers",
+            r"repeat customers.*versus.*one.time customers",
+            r"repeat customers.*vs\.?.*one.time customers",
+        ],
+        "sql": """
+            SELECT
+                CASE
+                    WHEN delivered_orders > 1
+                        THEN 'Repeat Customers'
+                    WHEN delivered_orders = 1
+                        THEN 'One-Time Customers'
+                END AS customer_segment,
+                COUNT(*) AS customer_count,
+                ROUND(
+                    AVG(delivered_orders),
+                    2
+                ) AS avg_delivered_orders
+            FROM vw_customer_revenue
+            WHERE delivered_orders >= 1
+            GROUP BY customer_segment
+            ORDER BY avg_delivered_orders DESC
+        """,
+    },
     # 1. Top product categories by revenue
     {
         "patterns": [
@@ -28,6 +54,29 @@ QUERY_TEMPLATES = [
             FROM vw_category_revenue
             ORDER BY item_revenue DESC
             LIMIT {limit}
+        """,
+    },
+    # 2. Revenue contribution by product category
+    {
+        "patterns": [
+            r"percentage.*revenue.*categor(y|ies)",
+            r"categor(y|ies).*percentage.*revenue",
+            r"revenue contribution.*categor(y|ies)",
+            r"share.*total.*revenue.*categor(y|ies)",
+            r"what percentage.*categor(y|ies).*revenue",
+        ],
+        "sql": """
+            SELECT
+                category,
+                SUM(item_revenue) AS category_revenue,
+                ROUND(
+                    100.0 * SUM(item_revenue) /
+                    NULLIF(SUM(SUM(item_revenue)) OVER (), 0),
+                    2
+                ) AS revenue_contribution_pct
+            FROM vw_category_revenue
+            GROUP BY category
+            ORDER BY category_revenue DESC
         """,
     },
 
@@ -84,6 +133,40 @@ QUERY_TEMPLATES = [
             FROM vw_monthly_delivery_performance
             WHERE eligible_orders >= 1000
             ORDER BY on_time_rate_pct ASC
+            LIMIT 1
+        """,
+    },
+
+    # 5. Monthly revenue breakdown for a specified year
+    {
+        "patterns": [
+            r"revenue.*(by|for|each|every)\s+month",
+            r"(monthly|month-wise)\s+revenue",
+            r"revenue.*month.*20\d{2}",
+            r"how much revenue.*each month",
+        ],
+        "sql": """
+            SELECT
+                order_month,
+                item_revenue
+            FROM vw_monthly_revenue
+            ORDER BY order_month ASC
+        """,
+    },
+
+    # 6. Highest revenue month for a specified year
+    {
+        "patterns": [
+            r"(which|what).*month.*(highest|most).*(revenue)",
+            r"(highest|maximum|most).*revenue.*month",
+            r"month.*generated.*most.*revenue",
+        ],
+        "sql": """
+            SELECT
+                order_month,
+                item_revenue
+            FROM vw_monthly_revenue
+            ORDER BY item_revenue DESC
             LIMIT 1
         """,
     },

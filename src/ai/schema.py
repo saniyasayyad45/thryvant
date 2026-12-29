@@ -36,7 +36,18 @@ APPROVED_SCHEMA = {
             ),
         },
     },
-
+    "vw_customer_revenue": {
+        "grain": "One row per unique customer.",
+        "description": (
+            "Customer-level delivered order counts and item revenue. "
+            "Use this view for customer segmentation and customer-level analysis."
+        ),
+        "columns": {
+            "customer_unique_id": "Unique customer identifier.",
+            "delivered_orders": "Number of delivered orders per customer.",
+            "item_revenue": "Total delivered item revenue per customer in BRL.",
+        },
+    },
     "vw_category_revenue": {
         "grain": "One row per product category.",
         "description": (
@@ -93,25 +104,38 @@ APPROVED_SCHEMA = {
 }
 
 
+
 BUSINESS_RULES = [
-    "Use only the approved analytics views and columns.",
+    "Use only the approved analytics views and documented columns.",
     "Generate read-only PostgreSQL SELECT queries only.",
     "Never access raw database tables.",
     "Delivered item revenue excludes freight charges.",
-    "Revenue values are denominated in Brazilian Real (BRL).",
+    "All revenue values are denominated in Brazilian Real (BRL).",
+    "The dataset contains historical Brazilian e-commerce data from 2016 to 2018.",
     "Repeat customers are identified using customer_unique_id.",
-    "Repeat customer rate uses the observed dataset period.",
+    "Repeat customer rate uses the complete observed dataset period.",
     "Category order counts can overlap across categories.",
     "Eligible delivery orders exclude missing required timestamps "
     "and inconsistent delivery chronology.",
     "Average late delay applies only to late delivered orders.",
     "Monthly revenue and delivery views are grouped by purchase month.",
     "Customer metrics and overall delivery metrics each contain one row.",
-    "Do not invent columns, views, metrics or business definitions.",
-    "Do not join aggregated views unless the question and their grains "
-    "make the operation logically valid.",
-    "If the requested information is unavailable, return CANNOT_ANSWER.",
+    "Use SUM(item_revenue) / SUM(delivered_orders) for overall AOV.",
+    "Never use AVG(item_revenue) to calculate AOV.",
+    "For monthly trends, return order_month and the requested metric.",
+    "For highest or lowest monthly performance, order by the requested "
+    "metric and return the relevant month.",
+    "Apply explicit year and month filters using parameterized date conditions.",
+    "Do not aggregate an already aggregated metric incorrectly.",
+    "Do not invent columns, views, metrics, relationships or business definitions.",
+    "Do not join aggregated views unless their grains make the operation valid.",
+    "Do not claim profitability because cost data is unavailable.",
+    "Do not claim marketing ROI because advertising spend data is unavailable.",
+    "If the requested information cannot be derived reliably, "
+    "return CANNOT_ANSWER.",
 ]
+
+
 
 
 def get_schema_context():

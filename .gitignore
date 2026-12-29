@@ -39,3 +39,5 @@ data/processed/*
 # Local AI tool configuration
 .agents/
 .claude/
+# Database migration backups
+/migration/
